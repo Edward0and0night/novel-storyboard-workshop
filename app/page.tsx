@@ -1,12 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MAX_CHARS, MIN_CHARS, type Shot } from "@/lib/types";
-import { SAMPLE_CHAPTER } from "@/lib/sample";
+import { SAMPLE_CHAPTER, SAMPLE_TITLE } from "@/lib/sample";
 import { shotsToMarkdown } from "@/lib/markdown";
-import { saveHistory } from "@/lib/history";
+import {
+  clearHistory,
+  getHistoryServerSnapshot,
+  getHistorySnapshot,
+  saveHistory,
+  subscribeHistory,
+  type HistoryEntry,
+} from "@/lib/history";
 import ShotCard from "@/components/ShotCard";
 import { copyText } from "@/lib/clipboard";
+
+/** 本地时区的 YYYY-MM-DD：直接 toISOString 在晚上会差一天。 */
+function localDateStamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function timeLabel(at: number): string {
+  const d = new Date(at);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 export default function Home() {
   const [text, setText] = useState("");
@@ -19,9 +38,25 @@ export default function Home() {
   const tooShort = count < MIN_CHARS;
   const tooLong = count > MAX_CHARS;
 
+  // 历史存在 localStorage：用外部 store 读，SSR 拿到空数组，挂载后再同步成真实历史
+  const history = useSyncExternalStore(subscribeHistory, getHistorySnapshot, getHistoryServerSnapshot);
+
   function loadSample() {
     setText(SAMPLE_CHAPTER);
     setError("");
+    flash(`已载入示例：${SAMPLE_TITLE}`);
+  }
+
+  function restore(entry: HistoryEntry) {
+    setText(entry.chapter);
+    setShots(entry.shots);
+    setError("");
+    flash("已回填这次生成的章节和分镜");
+  }
+
+  function clearAll() {
+    clearHistory();
+    flash("已清空本地历史");
   }
 
   function flash(msg: string) {
@@ -34,7 +69,7 @@ export default function Home() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `分镜表-${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = `分镜表-${localDateStamp()}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -100,13 +135,19 @@ export default function Home() {
       <section id="input" className="rounded-md bg-panel p-4">
         <textarea
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            // 用户一改内容，旧的错误提示就过期了
+            if (error) setError("");
+          }}
           placeholder={`在此粘贴小说章节（${MIN_CHARS}–${MAX_CHARS} 字）…`}
           rows={12}
-          className="w-full resize-y rounded border border-bone/20 bg-background p-3 text-bone placeholder:text-bone/40 focus:border-blood focus:outline-none"
+          aria-label="小说章节"
+          className="w-full resize-y rounded border border-bone/20 bg-background p-3 text-bone placeholder:text-bone/50 focus:border-blood focus:outline-none"
         />
         <div className="mt-2 flex items-center justify-between text-sm">
-          <span className={tooShort || tooLong ? "text-blood" : "text-bone/70"}>
+          {/* 空输入时保持中性色，别让人以为一进来就错了 */}
+          <span className={count > 0 && (tooShort || tooLong) ? "text-blood" : "text-bone/70"}>
             {count} / {MAX_CHARS} 字
           </span>
           {tooShort && count > 0 && (
@@ -114,7 +155,7 @@ export default function Home() {
           )}
         </div>
         {error && (
-          <p role="alert" className="mt-3 rounded border border-blood/60 bg-blood/10 p-2 text-sm">
+          <p role="alert" className="mt-3 rounded border border-blood/60 bg-blood/10 p-2 text-sm text-bone">
             {error}
           </p>
         )}
@@ -137,10 +178,48 @@ export default function Home() {
         </div>
       </section>
 
+      <div className="min-h-5">
+        {notice && (
+          <p role="status" aria-live="polite" className="mt-3 text-sm text-gold">
+            {notice}
+          </p>
+        )}
+      </div>
+
+      {history.length > 0 && (
+        <section className="mt-4 rounded-md border border-bone/10 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs tracking-wide text-bone/60">最近生成（点一下回填）</h2>
+            <button
+              type="button"
+              onClick={clearAll}
+              className="text-xs text-bone/50 underline-offset-2 hover:text-bone hover:underline"
+            >
+              清空
+            </button>
+          </div>
+          <ul className="mt-2 flex flex-col gap-1">
+            {history.map((entry) => (
+              <li key={entry.at}>
+                <button
+                  type="button"
+                  onClick={() => restore(entry)}
+                  className="w-full truncate rounded px-2 py-1 text-left text-sm text-bone/80 hover:bg-bone/5 hover:text-bone"
+                >
+                  <span className="mr-2 font-display text-xs text-gold/80">{timeLabel(entry.at)}</span>
+                  {entry.preview}…
+                  <span className="ml-2 text-xs text-bone/50">{entry.shots.length} 镜</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {loading && (
         <div className="mt-8 rounded-md border border-blood/40 bg-panel p-6 text-center" aria-live="polite">
           <p className="animate-pulse font-display text-lg text-bone">正在把章节拆成镜头…</p>
-          <p className="mt-2 text-sm text-bone/60">通常需要 20–45 秒，请不要关闭页面。</p>
+          <p className="mt-2 text-sm text-bone/60">通常 10–20 秒，请不要关闭页面。</p>
         </div>
       )}
 
@@ -160,19 +239,18 @@ export default function Home() {
             <button
               type="button"
               onClick={exportMarkdown}
-              className="rounded border border-blood/70 px-3 py-1.5 text-sm text-bone hover:bg-blood/20"
+              className="cursor-pointer rounded border border-blood/70 px-3 py-1.5 text-sm text-bone hover:bg-blood/20"
             >
               导出 Markdown
             </button>
             <button
               type="button"
               onClick={copyMarkdown}
-              className="rounded border border-bone/30 px-3 py-1.5 text-sm text-bone hover:bg-bone/10"
+              className="cursor-pointer rounded border border-bone/30 px-3 py-1.5 text-sm text-bone hover:bg-bone/10"
             >
               复制
             </button>
           </div>
-          {notice && <p className="mt-2 text-sm text-gold">{notice}</p>}
           <ol id="shots" className="relative mt-4 ml-2 space-y-4 border-l-2 border-blood pl-4">
             {shots.map((s) => (
               <ShotCard key={s.n} shot={s} />
@@ -183,4 +261,3 @@ export default function Home() {
     </main>
   );
 }
-
