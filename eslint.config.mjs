@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 本地一次性 QA 脚本（CommonJS 风格，不进仓库）
+    "scripts/**",
   ]),
 ]);
 
