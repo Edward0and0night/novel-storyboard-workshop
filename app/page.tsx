@@ -258,6 +258,21 @@ export default function Home() {
           </ol>
         </>
       )}
+
+      <footer className="mt-12 grid gap-4 border-t border-bone/10 pt-6 text-xs leading-relaxed text-bone/60 sm:grid-cols-3">
+        <p>
+          <span className="mb-1 block tracking-wide text-gold/80">节奏</span>
+          每个镜头 5–15 秒，整章 60–120 秒，刚好一支竖屏短剧的开头。
+        </p>
+        <p>
+          <span className="mb-1 block tracking-wide text-gold/80">对白</span>
+          台词逐字取自原文，不做改写，方便直接拿去对稿。
+        </p>
+        <p>
+          <span className="mb-1 block tracking-wide text-gold/80">隐私</span>
+          点“生成分镜”时章节才发给模型服务；历史记录只留在这台浏览器里。
+        </p>
+      </footer>
     </main>
   );
 }
