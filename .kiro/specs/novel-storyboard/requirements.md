@@ -8,7 +8,7 @@ duration per shot. Gothic dark UI (Costume Contest track). No login, no
 database; history kept in localStorage only.
 
 ## Glossary
-- Chapter: pasted Chinese fiction text, 500–6000 characters.
+- Chapter: pasted Chinese fiction text, 500–5000 characters.
 - Shot: one storyboard row: number, scene, camera move, dialogue/narration,
   visual prompt (for image/video generation), mood, duration seconds.
 - Export: download the storyboard as Markdown, or copy it to clipboard.
@@ -20,7 +20,7 @@ database; history kept in localStorage only.
 so I can plan shots without writing the table by hand.
 
 #### Acceptance Criteria
-1. WHEN the user pastes Chinese text (500–6000 chars) and clicks Generate,
+1. WHEN the user pastes Chinese text (500–5000 chars) and clicks Generate,
    THEN the app calls the backend and shows a loading state within 1 second.
 2. WHEN generation succeeds, THEN 8–12 shots are shown as cards in order.
 3. WHEN the text is shorter than 500 characters, THEN a friendly Chinese
