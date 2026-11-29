@@ -14,7 +14,8 @@
   --color-bone: var(--foreground);
   --color-blood: var(--blood);
   --color-gold: var(--gold);
-  --font-display: "Cinzel", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  /* --font-cinzel 由 next/font 注入（app/layout.tsx），中文再回落到系统衬线 */
+  --font-display: var(--font-cinzel), "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
   --font-sans: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 }
 
